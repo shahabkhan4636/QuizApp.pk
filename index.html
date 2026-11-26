@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QuizApp.pk — Fun MCQ Quiz</title>
+<meta name="description" content="Free MCQ quiz app by Shahab Khan. 4 categories, timer, score & results. Test your knowledge!">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI',system-ui,sans-serif; }
+  body { min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center;
+         background:linear-gradient(135deg,#0D1117,#161B22 60%,#0D1117); color:#E6EDF3; padding:20px; }
+  h1 { font-size:1.6rem; margin-bottom:4px; }
+  h1 span { color:#F2CC60; }
+  .tagline { color:#8B949E; font-size:.9rem; margin-bottom:18px; }
+  .card { background:#161B22; border:1px solid #30363D; border-radius:18px; padding:26px;
+          width:min(520px,94vw); box-shadow:0 12px 40px rgba(0,0,0,.5); }
+  .cats { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .cat { background:#0D1117; border:1px solid #30363D; border-radius:14px; padding:20px 14px;
+         cursor:pointer; text-align:center; transition:.15s; }
+  .cat:hover { border-color:#F2CC60; transform:translateY(-2px); }
+  .cat .emoji { font-size:2rem; display:block; margin-bottom:6px; }
+  .cat .name { font-weight:700; }
+  .cat .meta { color:#8B949E; font-size:.8rem; }
+  .hud { display:flex; justify-content:space-between; margin-bottom:14px; font-size:.9rem; color:#8B949E; }
+  .hud b { color:#F2CC60; }
+  .timer-bar { height:8px; background:#0D1117; border-radius:6px; overflow:hidden; margin-bottom:18px; }
+  .timer-fill { height:100%; background:#F2CC60; width:100%; transition:width 1s linear; }
+  .timer-fill.low { background:#F85149; }
+  .question { font-size:1.2rem; font-weight:700; margin-bottom:18px; }
+  .options { display:flex; flex-direction:column; gap:10px; }
+  .opt { background:#0D1117; border:1px solid #30363D; border-radius:10px; padding:13px 16px;
+         cursor:pointer; text-align:left; color:#E6EDF3; font-size:1rem; transition:.15s; }
+  .opt:hover:not(:disabled) { border-color:#F2CC60; background:#21262D; }
+  .opt.correct { background:#238636; border-color:#2EA043; }
+  .opt.wrong { background:#DA3633; border-color:#F85149; }
+  .opt:disabled { cursor:default; opacity:.85; }
+  .result-emoji { font-size:4rem; text-align:center; margin-bottom:10px; }
+  .result-title { text-align:center; font-size:1.5rem; font-weight:800; margin-bottom:6px; }
+  .result-score { text-align:center; color:#8B949E; margin-bottom:20px; }
+  .btn { display:block; width:100%; background:#1F6FEB; color:#fff; border:none; border-radius:10px;
+         padding:13px; font-size:1rem; font-weight:700; cursor:pointer; }
+  .btn:hover { background:#388BFD; }
+  .btn-ghost { background:#21262D; margin-top:10px; }
+  .btn-ghost:hover { background:#30363D; }
+  footer { margin-top:18px; color:#8B949E; font-size:.85rem; text-align:center; }
+  footer a { color:#00BFFF; text-decoration:none; }
+</style>
+</head>
+<body>
+  <h1>📝 Quiz<span>App</span>.pk</h1>
+  <p class="tagline">Test your knowledge — pick a category & start!</p>
+  <div class="card" id="app"></div>
+  <footer>Built with ❤️ by <a href="https://github.com/shahabkhan4636" target="_blank">Shahab Khan</a> · <a href="https://github.com/shahabkhan4636/QuizApp.pk" target="_blank">View on GitHub</a></footer>
+
+<script>
+const QUESTIONS = {
+  programming: [
+    {q:"What does HTML stand for?", o:["Hyper Text Markup Language","High Text Machine Language","Hyperlink Text Mode Language","Home Tool Markup Language"], a:0},
+    {q:"Which symbol is used for comments in JavaScript (single line)?", o:["#","//","/*","<!--"], a:1},
+    {q:"What does CSS stand for?", o:["Computer Styled Sections","Cascading Style Sheets","Creative Style System","Colorful Style Sheets"], a:1},
+    {q:"Which keyword declares a constant in JavaScript?", o:["var","let","const","static"], a:2},
+    {q:"What does the `typeof` operator return for an array?", o:["array","object","list","undefined"], a:1},
+    {q:"Which tag creates a hyperlink in HTML?", o:["<link>","<href>","<a>","<url>"], a:2},
+    {q:"What is the output of `2 + '2'` in JavaScript?", o:["4","22","Error","NaN"], a:1},
+    {q:"Which method adds an item to the end of an array?", o:["push()","pop()","shift()","add()"], a:0},
+    {q:"What does JSON stand for?", o:["JavaScript Object Notation","Java Standard Output Network","JavaScript Online Notebook","Joint Object Number"], a:0},
+    {q:"Which of these is NOT a JavaScript data type?", o:["String","Boolean","Character","Number"], a:2}
+  ],
+  pakistan: [
+    {q:"What is the capital of Pakistan?", o:["Karachi","Lahore","Islamabad","Peshawar"], a:2},
+    {q:"Who wrote the national anthem of Pakistan?", o:["Allama Iqbal","Abu Al-Asar Hafeez Jalandhri","Faiz Ahmed Faiz","Josh Malihabadi"], a:1},
+    {q:"In which year did Pakistan come into being?", o:["1945","1947","1950","1952"], a:1},
+    {q:"What is the largest city of Pakistan?", o:["Lahore","Karachi","Islamabad","Faisalabad"], a:1},
+    {q:"Which is the national language of Pakistan?", o:["Urdu","Punjabi","Sindhi","English"], a:0},
+    {q:"Who is known as the Father of the Nation?", o:["Liaquat Ali Khan","Allama Iqbal","Quaid-e-Azam Muhammad Ali Jinnah","Sir Syed Ahmed Khan"], a:2},
+    {q:"What is the currency of Pakistan?", o:["Rupee","Taka","Riyal","Dirham"], a:0},
+    {q:"Which mountain is the highest in Pakistan?", o:["Nanga Parbat","K2","Broad Peak","Gasherbrum"], a:1},
+    {q:"In which city is the Badshahi Mosque located?", o:["Karachi","Islamabad","Lahore","Multan"], a:2},
+    {q:"What is the national flower of Pakistan?", o:["Rose","Jasmine","Tulip","Sunflower"], a:1}
+  ],
+  math: [
+    {q:"What is 15 × 8?", o:["100","110","120","140"], a:2},
+    {q:"What is the square root of 144?", o:["11","12","13","14"], a:1},
+    {q:"What is 25% of 200?", o:["25","40","50","75"], a:2},
+    {q:"What is 7² + 3²?", o:["49","58","64","70"], a:1},
+    {q:"If x + 9 = 15, what is x?", o:["4","5","6","7"], a:2},
+    {q:"What is 100 ÷ 4?", o:["20","24","25","30"], a:2},
+    {q:"What is the next number: 2, 4, 8, 16, ...?", o:["20","24","32","64"], a:2},
+    {q:"What is 9 × 9?", o:["72","81","90","99"], a:1},
+    {q:"How many degrees are in a right angle?", o:["45","90","180","360"], a:1},
+    {q:"What is 3/4 as a percentage?", o:["25%","50%","75%","100%"], a:2}
+  ],
+  general: [
+    {q:"Which planet is known as the Red Planet?", o:["Venus","Mars","Jupiter","Saturn"], a:1},
+    {q:"What is the largest ocean on Earth?", o:["Atlantic","Indian","Arctic","Pacific"], a:3},
+    {q:"How many continents are there?", o:["5","6","7","8"], a:2},
+    {q:"What is the chemical symbol for water?", o:["CO2","O2","H2O","NaCl"], a:2},
+    {q:"Who painted the Mona Lisa?", o:["Van Gogh","Picasso","Da Vinci","Rembrandt"], a:2},
+    {q:"What is the fastest land animal?", o:["Lion","Cheetah","Horse","Gazelle"], a:1},
+    {q:"How many sides does a hexagon have?", o:["5","6","7","8"], a:1},
+    {q:"What force keeps us on the ground?", o:["Magnetism","Friction","Gravity","Inertia"], a:2},
+    {q:"Which gas do plants absorb?", o:["Oxygen","Nitrogen","Carbon Dioxide","Hydrogen"], a:2},
+    {q:"What is the largest mammal in the world?", o:["Elephant","Blue Whale","Giraffe","Hippo"], a:1}
+  ]
+};
+
+const CATS = [
+  {id:'programming', emoji:'💻', name:'Programming', desc:'HTML, CSS & JavaScript'},
+  {id:'pakistan', emoji:'🇵🇰', name:'Pakistan GK', desc:'History, geography & culture'},
+  {id:'math', emoji:'🔢', name:'Mathematics', desc:'Numbers, percentages & logic'},
+  {id:'general', emoji:'🌍', name:'General Knowledge', desc:'Science, world & nature'}
+];
+
+const app = document.getElementById('app');
+let current = [], idx = 0, score = 0, timer = null, timeLeft = 15;
+
+function showHome(){
+  app.innerHTML = '<div class="cats">' + CATS.map(c=>`
+    <div class="cat" onclick="startQuiz('${c.id}')">
+      <span class="emoji">${c.emoji}</span>
+      <div class="name">${c.name}</div>
+      <div class="meta">${c.desc} · 10 questions</div>
+    </div>`).join('') + '</div>';
+}
+function startQuiz(cat){
+  current = [...QUESTIONS[cat]].sort(()=>Math.random()-.5);
+  idx = 0; score = 0;
+  showQuestion();
+}
+function showQuestion(){
+  const q = current[idx];
+  timeLeft = 15;
+  app.innerHTML = `
+    <div class="hud"><span>Question <b>${idx+1}/${current.length}</b></span><span>Score: <b>${score}</b></span><span>⏱️ <b id="t">${timeLeft}s</b></span></div>
+    <div class="timer-bar"><div class="timer-fill" id="bar"></div></div>
+    <div class="question">${q.q}</div>
+    <div class="options">${q.o.map((o,i)=>`<button class="opt" onclick="answer(${i})">${o}</button>`).join('')}</div>`;
+  clearInterval(timer);
+  timer = setInterval(()=>{
+    timeLeft--;
+    const t = document.getElementById('t'), bar = document.getElementById('bar');
+    if(t) t.textContent = timeLeft + 's';
+    if(bar){ bar.style.width = (timeLeft/15*100)+'%'; if(timeLeft<=5) bar.classList.add('low'); }
+    if(timeLeft<=0){ clearInterval(timer); answer(-1); }
+  },1000);
+}
+function answer(i){
+  clearInterval(timer);
+  const q = current[idx];
+  document.querySelectorAll('.opt').forEach((b,j)=>{
+    b.disabled = true;
+    if(j===q.a) b.classList.add('correct');
+    else if(j===i) b.classList.add('wrong');
+  });
+  if(i===q.a) score++;
+  setTimeout(()=>{
+    idx++;
+    if(idx < current.length) showQuestion(); else showResult();
+  }, 1100);
+}
+function showResult(){
+  const pct = Math.round(score/current.length*100);
+  const [emoji,msg] = pct>=90 ? ['🏆','Outstanding! You are a genius!'] : pct>=70 ? ['🎉','Great job! Well done!'] : pct>=50 ? ['👍','Good effort! Keep practicing!'] : ['💪','Don\'t give up! Try again!'];
+  app.innerHTML = `
+    <div class="result-emoji">${emoji}</div>
+    <div class="result-title">${msg}</div>
+    <div class="result-score">You scored <b style="color:#F2CC60">${score}/${current.length}</b> (${pct}%)</div>
+    <button class="btn" onclick="showHome()">🔄 Play Again</button>
+    <button class="btn btn-ghost" onclick="showHome()">🏠 Choose Category</button>`;
+}
+showHome();
+</script>
+</body>
+</html>
